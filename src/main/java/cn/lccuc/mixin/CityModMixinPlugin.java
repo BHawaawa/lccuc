@@ -1,6 +1,5 @@
 package cn.lccuc.mixin;
 
-import cn.lccuc.mtr.MtrOperations;
 import net.fabricmc.loader.api.FabricLoader;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
@@ -14,15 +13,6 @@ public final class CityModMixinPlugin implements IMixinConfigPlugin {
     @Override public List<String> getMixins() {
         List<String> mixins = new ArrayList<>();
         if (FabricLoader.getInstance().isModLoaded("citymod")) mixins.add("CityBlockMixin");
-        if (MtrOperations.supported()) {
-            mixins.addAll(List.of("MtrServiceMixin", "MtrDepotMixin", "MtrVehicleMixin", "MtrVehicleSchemaAccessor", "MtrVehicleSaveMixin", "MtrSidingMixin", "MtrLiftMixin", "MtrRailSchemaPoseMixin", "MtrRailPoseMixin", "MtrRailMathAccessorMixin"));
-            if (FabricLoader.getInstance().isModLoaded("yunbeiuc")) {
-                mixins.addAll(List.of("YunbeiRailSignalMixin", "YunbeiSimulatorMixin", "YunbeiPhaseMixin"));
-            }
-            if (FabricLoader.getInstance().getEnvironmentType() == net.fabricmc.api.EnvType.CLIENT) {
-                mixins.addAll(List.of("MtrConsistMixin", "MtrRiderAccessor", "MtrLiftDisplayMixin", "MtrLiftMaterialMixin", "MtrSidingScreenMixin"));
-            }
-        }
         return mixins;
     }
 

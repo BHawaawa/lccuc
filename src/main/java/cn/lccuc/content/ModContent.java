@@ -19,7 +19,6 @@ import net.minecraft.registry.Registry;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
-import cn.lccuc.yunbei.LinkWandItem;
 
 public final class ModContent {
     public static final BrowserBlock SCREEN = new BrowserBlock(false,
@@ -31,7 +30,6 @@ public final class ModContent {
     public static final Item PAGE_PEN = new BrowserToolItem(BrowserToolItem.Kind.PAGE_PEN);
     public static final Item SETTINGS_WAND = new BrowserToolItem(BrowserToolItem.Kind.SETTINGS);
     public static final Item CONNECTION_TOOL = new BrowserToolItem(BrowserToolItem.Kind.CONNECTION);
-    public static final Item YUNBEI_LINK_WAND = new LinkWandItem();
     public static BlockEntityType<SpeakerBlockEntity> SPEAKER_ENTITY;
     public static BlockEntityType<ScreenBlockEntity> SCREEN_ENTITY;
     public static BlockEntityType<CityScreenBlockEntity> CITY_SCREEN_ENTITY;
@@ -45,7 +43,6 @@ public final class ModContent {
         registerItem("page_pen", PAGE_PEN);
         registerItem("settings_wand", SETTINGS_WAND);
         registerItem("connection_tool", CONNECTION_TOOL);
-        registerItem("yunbei_link_wand", YUNBEI_LINK_WAND);
         SPEAKER_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE, Lccuc.id("speaker"),
                 FabricBlockEntityTypeBuilder.create(SpeakerBlockEntity::new, SPEAKER).build());
         SCREEN_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE, Lccuc.id("screen"),
@@ -60,13 +57,9 @@ public final class ModContent {
                 .entries((context, entries) -> {
                     entries.add(SCREEN); entries.add(SPEAKER); entries.add(PROCESSOR); entries.add(MOUSE);
                     entries.add(SETTINGS_WAND); entries.add(CONNECTION_TOOL);
-                    if (cn.lccuc.yunbei.YunbeiTrafficCompat.loaded()) entries.add(YUNBEI_LINK_WAND);
                 }).build());
         UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
             ItemStack stack = player.getStackInHand(hand);
-            if (!player.isSpectator() && stack.isOf(YUNBEI_LINK_WAND)) {
-                return YUNBEI_LINK_WAND.useOnBlock(new ItemUsageContext(player, hand, hit));
-            }
             if (player.isSpectator() || !(stack.getItem() instanceof BrowserToolItem tool)
                     || !CityModCompat.supportsDevice(world.getBlockState(hit.getBlockPos()))) return ActionResult.PASS;
             return tool.useOnBlock(new ItemUsageContext(player, hand, hit));

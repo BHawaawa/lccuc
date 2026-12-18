@@ -10,14 +10,7 @@ public final class LccucClient implements ClientModInitializer {
     public void onInitializeClient() {
         BrowserClient.register();
         cn.lccuc.client.builder.BuildPanel.register();
-        cn.lccuc.client.yunbei.YunbeiSignalClient.register();
-        cn.lccuc.client.mtr.MtrDriverHud.register();
-        cn.lccuc.client.mtr.RailSpeedLimitScreen.register();
-        cn.lccuc.client.mtr.RailSuperelevationScreen.register();
         BlockEntityRendererFactories.register(ModContent.SCREEN_ENTITY, ScreenRenderer::new);
         BlockEntityRendererFactories.register(ModContent.CITY_SCREEN_ENTITY, ScreenRenderer::new);
     }
 }
-
-
-

@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "lccuc",
   "version": "${version}",
-  "license": "GPL-3.0-only",
+  "license": "MIT",
   "name": "灵创工艺",
-  "description": "服务器共享 Chromium 网页、多屏幕投影与演示控制。",
+  "description": "支持共享 Chromium 网页、多屏幕投影、演示控制、空间音响和 AI 建筑工坊。",
   "icon": "assets/lccuc/icon.png",
   "environment": "*",
   "entrypoints": {

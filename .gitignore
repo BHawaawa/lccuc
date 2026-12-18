@@ -14,5 +14,5 @@ dispatch-web/data/
 # Local analysis and reference material
 cab-build.log
 tmp_*
-ymtr.zip
-ymtr-upstream/
+/*.zip
+/*-upstream/

@@ -19,13 +19,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MinecraftClientMixin {
     @Inject(method = "doItemUse", at = @At("HEAD"), cancellable = true)
     private void lccuc$useSurface(CallbackInfo callback) {
-        if (cn.lccuc.client.mtr.MtrDriverHud.shouldConsumeDoorInput(false)) { callback.cancel(); return; }
         if (cn.lccuc.client.BrowserInputGuard.blockUse() || BrowserClient.useSurface(false)) callback.cancel();
     }
 
     @Inject(method = "doAttack", at = @At("HEAD"), cancellable = true)
     private void lccuc$pageUp(CallbackInfoReturnable<Boolean> callback) {
-        if (cn.lccuc.client.mtr.MtrDriverHud.shouldConsumeDoorInput(true)) { callback.setReturnValue(false); return; }
         if (cn.lccuc.client.BrowserInputGuard.blockAttack() || BrowserClient.useSurface(true)) { callback.setReturnValue(false); return; }
         MinecraftClient client = (MinecraftClient)(Object)this;
         if (client.player == null || !client.player.getMainHandStack().isOf(ModContent.PAGE_PEN)) return;

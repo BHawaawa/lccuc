@@ -26,12 +26,6 @@ loom {
 }
 
 dependencies {
-    if (findProperty("mtrJar")) {
-        modRuntimeOnly files(findProperty("mtrJar"))
-        modCompileOnly files(findProperty("mtrJar"))
-    } else {
-        compileOnly files('build/mtr-reference/verified.jar')
-    }
     for (def property : ['cityModJar', 'architecturyJar']) {
         if (findProperty(property)) modRuntimeOnly files(findProperty(property))
     }
@@ -104,58 +98,9 @@ tasks.register('hashOfflineBrowser') {
     }
 }
 
-def dispatchNodeDir = layout.buildDirectory.dir('generated/dispatch-node')
-def dispatchNodeVersion = '24.24.0'
-def dispatchNodeArchive = "node-v${dispatchNodeVersion}-linux-x64.tar.xz"
-tasks.register('prepareDispatchLinuxNode') {
-    inputs.property 'nodeVersion', dispatchNodeVersion
-    outputs.dir dispatchNodeDir
-    doLast {
-        def directory = dispatchNodeDir.get().asFile
-        directory.mkdirs()
-        def archive = file("build/dispatch-node/${dispatchNodeArchive}")
-        if (!archive.isFile()) {
-            if (gradle.startParameter.offline) throw new GradleException("Prepare ${archive} before building offline")
-            archive.parentFile.mkdirs()
-            def connection = new URI("https://nodejs.org/dist/v${dispatchNodeVersion}/${dispatchNodeArchive}").toURL().openConnection()
-            connection.connectTimeout = 15000
-            connection.readTimeout = 30000
-            def temporary = new File(archive.parentFile, archive.name + '.part')
-            connection.inputStream.withCloseable { input -> temporary.withOutputStream { it << input } }
-            java.nio.file.Files.move(temporary.toPath(), archive.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-        }
-        def digest = java.security.MessageDigest.getInstance('SHA-256')
-        archive.withInputStream { input ->
-            byte[] buffer = new byte[65536]
-            int count
-            while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count)
-        }
-        if (digest.digest().encodeHex().toString() != 'e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17') {
-            throw new GradleException("Invalid checksum for ${archive}")
-        }
-        def root = "node-v${dispatchNodeVersion}-linux-x64"
-        project.exec {
-            commandLine 'tar', '-xJf', archive.absolutePath, '-C', directory.absolutePath, '--strip-components=1', "${root}/bin/node", "${root}/LICENSE"
-        }
-    }
-}
-
 processResources {
-    dependsOn tasks.named('prepareDispatchLinuxNode')
     if (!project.hasProperty('skipOfflineBrowserPackaging')) {
         dependsOn tasks.named('hashOfflineBrowser')
-    }
-    from('dispatch-web') {
-        include 'server.mjs', 'public/**'
-        into 'lccuc-dispatch'
-    }
-    from(new File(offlineSource, 'runtime/node')) {
-        include 'node.exe', 'LICENSE'
-        into 'lccuc-dispatch/windows-x64'
-    }
-    from(dispatchNodeDir) {
-        include 'bin/node', 'LICENSE'
-        into 'lccuc-dispatch/linux-x64'
     }
     from('LICENSE', 'THIRD_PARTY_NOTICES.md')
     inputs.property 'version', project.version
@@ -226,7 +171,7 @@ tasks.register('releaseZip', Zip) {
     archiveFileName = "lccuc-${project.version}-distribution.zip"
     destinationDirectory = layout.buildDirectory.dir('distributions')
     from(tasks.remapJar) { into 'mods' }
-    from('.') { include 'LICENSE', 'README.md', 'CHANGELOG.md', 'MTR调度与网站使用教程.md', '本机内置浏览器说明.md', 'THIRD_PARTY_NOTICES.md', 'dispatch-web/README.md' }
+    from('.') { include 'LICENSE', 'README.md', 'CHANGELOG.md', '本机内置浏览器说明.md', 'THIRD_PARTY_NOTICES.md' }
     from('browser-service') {
         include '*.mjs', 'audio-extension/**', 'package.json', 'package-lock.json'
         into 'browser-service'

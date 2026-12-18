@@ -2,58 +2,25 @@
 
 Minecraft 1.20.1 Fabric，Mod ID：`lccuc`。每个处理器运行一个服务器共享 Chromium，多个屏幕和玩家看到同一页面，支持网页交互、声音、演示翻页及浏览数据保存。
 
-## 开源协议与实现参考
+另支持空间音响、CityMod Reborn 设备和 AI 建筑工坊。详见[功能清单](灵创工艺-功能清单.md)。
 
-灵创工艺的原创代码采用 [GNU GPL v3.0（GPL-3.0-only）](LICENSE) 发布。第三方代码、字体、纹理及其他素材保留各自的许可和版权声明，详见 [第三方说明](THIRD_PARTY_NOTICES.md)。
+## 开源协议
 
-手动调车、列车调度和网页调度界面等部分功能参考了 [YMTR（Yomi's Minecraft Transit Railway）模组](https://github.com/yomi-china/Yomis-Minecraft-Transit-Railway) 的实现原理，并针对 MTR 4.0.5 重新实现。感谢 YMTR 开发者的工作。
+灵创工艺的原创代码采用 [MIT 许可证](LICENSE) 发布。第三方代码、字体、纹理及其他素材保留各自的许可和版权声明，详见 [第三方说明](THIRD_PARTY_NOTICES.md)。
 
 ## 安装与升级（Windows）
 
 客户端和 Minecraft 服务器均将 `lccuc-<version>.jar` 放入 `mods`，移走旧版模组，保留 Fabric API。需要 Java 17 或更高版本、Minecraft 1.20.1 和 Fabric Loader 0.16.14 或兼容版本。
 
-正常启动服务器即可。Windows x64 使用 JAR 内置的 Node、Playwright、Chromium 和数字音频扩展。Linux x64/ARM64 使用 JAR 内置的 Playwright 服务代码，并调用服务器已安装的 Node.js 20 与 Chromium/Google Chrome。Linux 可在 `config/lccuc-browser/config.json` 中设置 `chromiumExecutable` 指向浏览器可执行文件。首次从本地解压后启动，安装过程不联网。进度见 `config/lccuc-browser/service/service.log`。网页本身访问互联网仍需服务器联网。完整 Windows JAR 体积较大，首次解压需要额外磁盘空间。
+从 0.13.35 起，`lccuc` 不再依赖 MTR。若旧存档使用铁路功能，请先备份世界和配置，再在客户端和服务端同步更新 `lccuc`，并安装独立模组 LCCMTR（`lccmtr`）和 MTR 4.0.5。
+
+以下说明适用于完整离线包。Windows x64 使用 JAR 内置的 Node、Playwright、Chromium 和数字音频扩展。Linux x64/ARM64 使用 JAR 内置的 Playwright 服务代码，并调用服务器已安装的 Node.js 20 与 Chromium/Google Chrome。Linux 可在 `config/lccuc-browser/config.json` 中设置 `chromiumExecutable` 指向浏览器可执行文件。首次从本地解压后启动，安装过程不联网。进度见 `config/lccuc-browser/service/service.log`。网页本身访问互联网仍需服务器联网。完整 Windows JAR 体积较大，首次解压需要额外磁盘空间。
 
 浏览器直接运行在 Minecraft 所在的 Windows 服务器。旧 HK 配置首次升级会保存为 `config.before-local.json`，然后自动改用本机服务；保留本机 profiles 和服务 token。HK 上原有网页及登录资料不会自动迁移到 Windows。
 
 声音由玩家客户端声卡播放。服务器通过 Chromium 标签页提取数字音频，并禁用宿主机音频输出，不使用 WASAPI、Windows Audio 服务或物理/虚拟声卡。Windows 离线包仍只包含 Windows x64 的浏览器运行环境，Linux 使用系统 Chromium。
 
 客户端本地视频也使用同一 JAR 中的离线 Chromium，首次播放时自动解压；不需要另外安装 Node、Playwright 或浏览器。Linux 服务器需要预装 Node.js 20 与 Chromium，Windows 客户端使用 JAR 内置浏览器。
-
-## MTR 4.0.5 调车与调度
-
-Minecraft 1.20.1 Fabric 客户端和服务器均安装灵创工艺与官方 **MTR 4.0.5**。此功能使用现有铁路、列车与站台。兼容层只在 MTR 4.0.5 下启用。
-
-- **手动调车**。持 MTR 驾驶钥匙在允许手动驾驶的列车上停车，按 `J` 或运行 `/lccuc_mtr shunt`，点击聊天里的分支。路径沿单一接续轨道延伸至下一处分岔或尽头，调车途中也可打开前方道岔选项。整列车停在同一段双向轨道后，可运行 `/lccuc_mtr reverse` 换向。车厂内有可驾驶车辆及可接续轨道时也可进入调车。
-- **在线调度**。网站管理员可选站台，也可点击「地图派车」，靠近轨道自动吸附，预览车长覆盖的区间后点击确认。运行中的列车先制动再重新寻路，到达目标后保持停车。网页同时提供紧急停车、扣车、恢复和解除扣车。游戏 OP 可在目标维度运行 `/lccuc_mtr dispatch <列车ID> <站台ID>`。
-- **重启恢复**。临时路径、目的地及扣车状态随 MTR 的车辆数据保存。重启时列车以停车状态载入，调车司机重新上车后可继续。原轨道变更导致路径无法还原时，车辆退回所属车厂的原生位置。
-- **顶部信号预告**。手动驾驶与调车时，界面顶部显示前方信号面板：前三个灯位分别显示前方信号的红、黄、绿，每个灯位只有亮与不亮，同一时刻最多亮一盏；第四个灯位与 MTR 手动驾驶仪表盘的停车提示灯同步（列车已无法在停车点前停稳时显示 STOP）；第五个是黄色故障灯，并同时提示错误内容。右侧信息屏按优先级显示：故障文字、停车距离（如 `200M`）、前方限速（如 `80`）；都没有时保持空白。面板贴图按参考图 1:1 制作，数字与故障文字使用 MiSans 字体。
-- **网页编辑**。车辆位置通过 SSE 推送。管理员可新建或改名线路、添加和移除停站、拖动站序，并为已保存线路中的站台设置独立停站规则。线路修改后在 MTR 车厂面板重新生成相关车厂路径。
-- **电梯**。管理网页可设置全服默认值或指定电梯。在游戏里，OP 可站在楼层站点附近并运行 `/lccuc_mtr lift`，设置附近电梯的加速度、最高速度、轿厢材质、颜色、尺寸、偏移、朝向和双面开门。单台设置中的旋转角度会按 MTR 原生方向取整。
-
-### 调度网站
-
-调度网站随安装 MTR 4.0.5 的 Minecraft 专用服务器启动，拥有独立的管理员和只读账号。`/lccuc_mtr console` 显示网站地址或桥接状态。首次管理员、远程端口映射和独立部署的配置见 [网站部署说明](dispatch-web/README.md)。
-
-### 停站与制动参数
-
-`config/lccuc-mtr.json` 支持 `earlyBraking`、`closedWaitMillis` 和 `stops`。`earlyBraking` 默认开启下一段低速轨道的原生制动预判。停站时间使用毫秒，`stops` 的键由维度、线路 ID、站台 ID 组成，ID 可从网页读出。修改后用 `/lccuc_mtr reload` 生效。`dwellMillis` 或 `closedWaitMillis` 可省略，以继承 MTR 原停站时间或全局关门后等待时间。
-
-```json
-{
-  "earlyBraking": true,
-  "closedWaitMillis": 1500,
-  "stops": {
-    "minecraft/overworld/123/456": {
-      "keepDoorsClosed": true,
-      "dwellMillis": 8000,
-      "closedWaitMillis": 3000
-    }
-  }
-}
-```
-
-本版本保留 MTR 的制动检查，对车辆加减速度在核心内按 `0.0001 m/s²` 精度处理。MTR 车厂的加减速度滑块支持 `0.01 m/s²` 的输入步长。
 
 ## 轻量版与视频画质
 
@@ -183,7 +150,7 @@ Minecraft 1.20.1 Fabric 客户端和服务器均安装灵创工艺与官方 **MT
 
 ## 开发与构建
 
-开发：Java 17、Gradle Wrapper 8.12.1、Fabric Loom 1.10.5。请自行准备 Minecraft 1.20.1 Fabric 版 MTR 4.0.5，将校验过的 JAR 放在 `build/mtr-reference/verified.jar`，或通过 `-PmtrJar=<路径>` 指定。首次构建前需安装 Node.js 和 npm。
+开发：Java 17、Gradle Wrapper 8.12.1、Fabric Loom 1.10.5。首次构建前需安装 Node.js 和 npm。
 
 ```powershell
 npm ci --prefix browser-service
@@ -201,13 +168,10 @@ npm ci --prefix browser-service
 服务使用 Playwright/Chromium，音频使用自行实现的 Chromium tabCapture / AudioWorklet 扩展。第三方声明见 `THIRD_PARTY_NOTICES.md`。
 运行 `./dev.ps1 slimJar browserRuntimeZip` 可生成轻量 JAR 和配套浏览器包。
 
-离线包构建输入默认读取 build/local-browser-test/config/lccuc-browser 中已验证的官方运行环境；可通过 -PofflineRuntimeDir=<目录> 指定。只打包运行文件和许可证，不打包配置、token 或 profiles。
+如果没有已验证的浏览器运行环境，`./dev.ps1 build` 默认生成不含 Windows 离线浏览器的开发包。离线包构建输入默认读取 build/local-browser-test/config/lccuc-browser 中已验证的官方运行环境；可通过 -PofflineRuntimeDir=<目录> 指定。只打包运行文件和许可证，不打包配置、token 或 profiles。
 
 ## 自动化验证范围
 
 真实 Chromium 测试覆盖本地独立下载与解码、立体声、播放/暂停/跳转/倍速、帧率限制、无人观看释放、共享输入、Cookie、IndexedDB、恢复和音频故障隔离。GameTest 覆盖音响连接与 NBT、发声位置切换、空间衰减/转向、原有多屏幕与画质等功能。构建检查内置运行环境及客户端 mixin 映射。
 
 尚未完成两个真实 Minecraft 客户端的联机实测、最终屏幕贴图与音响听感验收；自动化后端测试不能替代这些验收。
-
-
-- Minecraft 1.20.1 Fabric 客户端安装灵创工艺与 **Xaero's World Map**（开发对照版本 1.47.0，自带 XaeroLib）。如需在 Xaero 小地图中显示导航，再安装 Xaero’s Minimap（编译对照版本 26.4.2）。专用服务端只需灵创工艺和 Fabric API，要下发铁路路网则再安装官方 **MTR 4.0.5**。两端使用同一版本的灵创工艺。MTR Map Overlay 无需安装。
