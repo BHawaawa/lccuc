@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MTR 调度台</title>
+  <link rel="stylesheet" href="/map.css">
+  <script src="/auth.js" defer></script>
+  <script src="/map.js" defer></script>
+</head>
+<body class="dashboard">
+<header>
+  <h1>MTR <span>调度台</span></h1>
+  <label>维度 <select id="dimension"></select></label>
+  <button id="refresh" type="button">刷新轨道</button><button id="timetable" type="button" aria-expanded="false">运行图</button>
+  <button id="operations" type="button" aria-expanded="false">列车与调度</button>
+  <div id="punctuality" role="group" aria-label="列车正晚点" title="偏差在 30 秒以内为正点">
+    <span>正晚点</span>
+    <button type="button" data-timing="ontime" aria-pressed="false">正点</button>
+    <button type="button" data-timing="late" aria-pressed="false">晚点</button>
+    <button type="button" data-timing="early" aria-pressed="false">早到</button>
+    <button type="button" data-timing="unknown" aria-pressed="false">无数据</button>
+  </div>
+  <nav class="user-nav"><span id="identity"></span><a id="accounts-link" href="/accounts" hidden>账号管理</a><a href="/password">修改密码</a><button id="logout" type="button">退出</button></nav>
+  <output id="status" aria-live="polite"></output>
+</header>
+<main>
+  <div class="map-area"><canvas id="map" aria-label="轨道地图，拖动平移，滚轮缩放"></canvas>
+    <section id="detail" hidden aria-label="列车详情">
+      <div class="card-head"><strong id="car-title"></strong><button type="button" id="dismiss" aria-label="关闭详情">×</button></div>
+      <p id="car-state"></p><dl id="car-fields"></dl>
+      <button type="button" id="follow">跟踪列车</button>
+      <span id="quick-controls" hidden><button type="button" id="quick"></button><button type="button" id="quick-hold"></button></span>
+      <span id="fleet-controls" hidden><button type="button" id="online-train">上线并发车</button><button type="button" id="offline-train">下线回库</button><button type="button" id="map-dispatch">地图派车</button></span>
+      <button type="button" id="delete-train" hidden>删除指定列车</button>
+    </section></div>
+  <section id="catalog"><nav aria-label="铁路设施"><button data-group="stations" aria-pressed="true">车站</button><button data-group="routes">路线</button><button data-group="depots">车厂</button></nav><input type="search" id="facility-search" aria-label="搜索铁路设施" placeholder="搜索　Ctrl K"><div id="facilities"></div><footer id="facility-count"></footer></section>
+  <div id="map-tools"><button id="zoom-in" aria-label="放大">＋</button><button id="zoom-out" aria-label="缩小">−</button><button id="fit" aria-label="全图">◎</button><button id="layers" aria-expanded="false" aria-label="地图图层">◇</button><div id="layer-menu" hidden><label><input type="checkbox" id="show-area" checked>车站范围</label><label><input type="checkbox" id="show-track" checked>轨道</label></div></div>
+  <aside id="operations-panel" hidden>
+    <h2>在途列车 <small id="count"></small></h2>
+    <input id="train-search" type="search" aria-label="搜索在途列车" placeholder="搜索编号、线路、站名或车厂">
+    <p id="live" role="status">正在连接…</p>
+    <div id="trains"></div><button type="button" id="expand" hidden>展开全部</button>
+    <form id="dispatch" method="post" hidden>
+      <h2>调度计划</h2>
+      <output id="selected" aria-live="polite">请选择列车</output>
+      <label for="destination">目标站台</label>
+      <select id="destination"></select>
+      <button id="send" type="submit" disabled>下发调度</button>
+      <div id="dispatch-actions">
+        <button type="button" data-action="emergency">紧急停车</button>
+        <button type="button" data-action="hold">扣车</button>
+        <button type="button" data-action="resume">恢复</button>
+        <button type="button" data-action="release">解除扣车</button>
+      </div>
+    </form>
+    <section id="shunt-controls" hidden aria-label="网页手动调车">
+      <h2>手动调车</h2>
+      <p id="shunt-state">请选择列车进入网页调车</p>
+      <div id="shunt-actions">
+        <button type="button" id="shunt-enter">进入调车</button>
+        <button type="button" id="shunt-reverse">手动换向</button>
+      </div>
+      <div id="shunt-branches" aria-label="前方进路"></div>
+    </section>
+    <form id="route-editor" method="post" hidden>
+      <h2>线路站序</h2>
+      <label for="route">线路</label>
+      <select id="route"></select>
+      <label>线路名称 <input id="route-name" maxlength="128" required></label>
+      <ol id="route-stops"></ol>
+      <label>新增停站 <select id="route-platform"></select></label>
+      <button id="add-stop" type="button">添加停站</button>
+      <button id="save-route" type="submit" disabled>保存站序</button>
+    </form>
+    <details id="tuning-settings" hidden>
+      <summary>全服运行规则</summary>
+      <form id="tuning-editor" method="post">
+        <label><input type="checkbox" id="tuning-early"> 进入低速轨道前提前制动</label>
+        <label>关门后等待（毫秒） <input id="tuning-wait" type="number" min="0" max="600000" required></label>
+        <button id="save-tuning" type="submit" disabled>保存运行规则</button>
+      </form>
+    </details>
+    <details id="stop-settings" hidden>
+      <summary>独立停站规则</summary>
+      <form id="stop-editor" method="post">
+        <label>当前线路站台 <select id="stop-platform" required></select></label>
+        <label><input id="stop-closed" type="checkbox"> 停站不开门</label>
+        <label>停站时间（毫秒） <input id="stop-dwell" type="number" min="0" max="600000" placeholder="继承"></label>
+        <label>关门后等待（毫秒） <input id="stop-wait" type="number" min="0" max="600000" placeholder="继承"></label>
+        <button id="save-stop" type="submit" disabled>保存规则</button>
+        <button id="reset-stop" type="button" disabled>恢复继承</button>
+      </form>
+    </details>
+    <details id="lift-settings" hidden>
+      <summary>电梯设置</summary>
+      <form id="lift-editor" method="post">
+        <label>应用范围 <select id="lift-id"><option value="">全服默认</option></select></label>
+        <label>加速度 (m/s²) <input id="lift-accel" type="number" min="0.1" max="20" step="0.1" required></label>
+        <label>最高速度 (m/s) <input id="lift-speed" type="number" min="0.1" max="30" step="0.1" required></label>
+        <label>不透明轿厢 <input id="lift-opaque" type="checkbox"></label>
+        <label>内部显示颜色 <input id="lift-color" type="color" value="#ff0000"></label>
+        <fieldset id="lift-cabin" hidden disabled>
+          <legend>单台轿厢</legend>
+          <label>高度 <input data-cabin="height" type="number" min="0.1" max="64" step="any" required></label>
+          <label>宽度 <input data-cabin="width" type="number" min="0.1" max="64" step="any" required></label>
+          <label>深度 <input data-cabin="depth" type="number" min="0.1" max="64" step="any" required></label>
+          <label>X 偏移 <input data-cabin="offsetX" type="number" min="-64" max="64" step="any" required></label>
+          <label>Y 偏移 <input data-cabin="offsetY" type="number" min="-64" max="64" step="any" required></label>
+          <label>Z 偏移 <input data-cabin="offsetZ" type="number" min="-64" max="64" step="any" required></label>
+          <label>朝向（度） <input data-cabin="angle" type="number" min="-360" max="360" step="any" required></label>
+          <label>双面开门 <input data-cabin="doubleSided" type="checkbox"></label>
+          <button id="reset-lift" type="button">继承全服速度、材质与颜色</button>
+        </fieldset>
+        <button id="save-lift" type="submit" disabled>保存电梯设置</button>
+      </form>
+    </details>
+  </aside>
+  <section id="timetable-panel" hidden aria-label="区间列车运行图">
+    <div class="timetable-head">
+      <div><h2>区间列车运行图</h2><p id="timetable-caption">选择起点站和终点站查看区间运行图</p></div>
+      <button type="button" id="timetable-close" aria-label="关闭运行图">×</button>
+    </div>
+    <form id="timetable-form">
+      <label>线路<select id="timetable-route"></select></label>
+      <label>起点站<select id="timetable-from"></select></label>
+      <label>终点站<select id="timetable-to"></select></label>
+      <label>开始时间<input id="timetable-start" type="time" value="08:00"></label>
+      <label>结束时间<input id="timetable-end" type="time" value="23:59"></label>
+      <button type="submit">查看运行图</button>
+    </form>
+    <div class="timetable-legend"><span><i class="legend-line up"></i>上行</span><span><i class="legend-line down"></i>下行</span><span><i class="legend-dot"></i>当前在途列车</span></div>
+    <div class="timetable-scroll"><canvas id="timetable-canvas" aria-label="区间列车运行图"></canvas></div>
+    <p class="timetable-note">运行线按当前线路站序和默认行车间隔绘制，实时列车以圆点标记。图表支持拖动横向查看。</p>
+  </section></main>
+</body>
+</html>
+
+
+
+

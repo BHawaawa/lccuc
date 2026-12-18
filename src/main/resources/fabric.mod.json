@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "lccuc",
+  "version": "${version}",
+  "license": "GPL-3.0-only",
+  "name": "灵创工艺",
+  "description": "服务器共享 Chromium 网页、多屏幕投影与演示控制。",
+  "icon": "assets/lccuc/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["cn.lccuc.Lccuc"],
+    "client": ["cn.lccuc.client.LccucClient"]
+  },
+  "mixins": [ "lccuc.mixins.json", { "config": "lccuc.client.mixins.json", "environment": "client" } ],
+  "depends": {
+    "fabricloader": ">=0.16.14",
+    "minecraft": "1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  }
+}

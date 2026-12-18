@@ -1,0 +1,14 @@
+{
+  "name": "lccuc-browser-service",
+  "version": "0.6.1",
+  "private": true,
+  "type": "module",
+  "description": "灵创工艺的服务器共享 Chromium 服务",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "install-browser": "playwright install chromium"
+  },
+  "dependencies": { "playwright": "1.57.0" }
+}

@@ -1,0 +1,20 @@
+[Unit]
+Description=Lingchuang Craft virtual audio server
+After=network.target
+
+[Service]
+Type=simple
+User=lccuc
+Group=lccuc
+Environment=HOME=/var/lib/lccuc
+Environment=XDG_RUNTIME_DIR=/run/lccuc
+RuntimeDirectory=lccuc
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/bin/pulseaudio --daemonize=no --exit-idle-time=-1 --use-pid-file=no --disallow-exit --log-target=journal
+Restart=always
+RestartSec=3
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

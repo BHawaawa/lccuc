@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Lccuc shared page audio",
+  "version": "1.0.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA5yxjS1rR4lM44lYOtxbnwM00zVn5Ceu4ZV1z7vclt2esmn8/pNDLCOpQWQB8eikP8j78yo461p7YhrWHonpk8305acF7rjD8W/h2g+ocjA+pDwXT/D58R6pEIrgPBXW9YLSrLgbfFURRy9nfZm2mxsdngWs/yI3lQfBVk6MLkePJdxMLZ8IpKYS8/128hxj2op/QtxrfKjK4IXzElOK/UTwBZqI1KQnbtT06bON1IMEavuo5VqAzmkLdPHE3ZTbAUzVYzAEELqEpEH3oUvvh/EY9/KdPspMnJ/r67KwEJc0RKwTNpShrx+cvc83Co9Po5IRoLHzBgqp8wCvzjvTbFwIDAQAB",
+  "permissions": [
+    "tabCapture",
+    "tabs"
+  ]
+}

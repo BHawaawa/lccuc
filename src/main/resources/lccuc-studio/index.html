@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AI 建筑工坊 · 灵创工艺</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="studio.css">
+  <script defer src="lucide.min.js"></script><script type="module" src="studio.js"></script>
+</head>
+<body>
+<header>
+  <span class="brand"><i data-lucide="boxes"></i></span><h1>AI 建筑工坊</h1>
+  <span class="brandname">灵创工艺</span><span id="world">连接中</span>
+  <button id="download" title="导出方块方案" disabled><i data-lucide="download"></i></button>
+  <button id="commit" class="primary" disabled><i data-lucide="box"></i>确认生成</button>
+</header>
+<main>
+  <section id="stage" aria-label="建筑预览">
+    <div id="views" class="bar">
+      <button data-view="orbit" class="active"><i data-lucide="box"></i>三维</button>
+      <button data-view="front">正视</button><button data-view="top">俯视</button>
+    </div>
+    <div class="bar tools">
+      <button id="grid" title="显示或隐藏网格" class="active"><i data-lucide="grid-3x3"></i></button>
+      <button id="expand" title="切换全屏预览"><i data-lucide="maximize"></i></button>
+    </div>
+    <div id="stats"><span><i data-lucide="box"></i><b id="name">建筑预览</b></span><span id="size"></span><span id="blocks"></span></div>
+    <div class="bar zoom"><button id="out" title="缩小"><i data-lucide="minus"></i></button><output id="zoom">100%</output><button id="in" title="放大"><i data-lucide="plus"></i></button><button id="fit" title="重置视角"><i data-lucide="scan"></i></button></div>
+    <div id="notice" role="status"></div>
+  </section>
+  <aside>
+    <section class="settings">
+      <h2><i data-lucide="scan-line"></i>生成范围<small id="extent"></small></h2>
+      <div id="points"></div>
+      <div class="selects">
+        <label>建筑类型<div><i data-lucide="building-2"></i><select id="type"></select><i data-lucide="chevron-down"></i></div></label>
+        <label>生成模型<div><i data-lucide="cpu"></i><select id="model"></select><i data-lucide="chevron-down"></i></div></label>
+      </div>
+    </section>
+    <section class="chat">
+      <h2><i data-lucide="sparkles"></i>设计对话<button id="reset" title="清空对话，重新设计"><i data-lucide="message-square-plus"></i></button></h2>
+      <div id="history" aria-live="polite"></div>
+      <form>
+        <textarea id="prompt" maxlength="600" placeholder="描述建筑需求或修改意见…" aria-label="建筑需求"></textarea>
+        <div><small id="length">0 / 600</small><button id="send" class="primary"><i data-lucide="arrow-up"></i><span>生成预览</span></button></div>
+      </form>
+    </section>
+  </aside>
+</main>
+<dialog><h2 id="question"></h2><p id="summary"></p><div><button id="back">取消</button><button id="approve" class="primary">确认生成</button></div></dialog>
+</body></html>

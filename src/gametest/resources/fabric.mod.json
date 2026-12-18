@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "lccuc_test",
+  "version": "1.0.0",
+  "name": "Lccuc Game Tests",
+  "environment": "server",
+  "entrypoints": { "fabric-gametest": ["cn.lccuc.test.BrowserGameTests", "cn.lccuc.mtr.MtrGameTests", "cn.lccuc.builder.BuildTests"] },
+  "depends": { "lccuc": "*", "fabric-gametest-api-v1": "*" }
+}

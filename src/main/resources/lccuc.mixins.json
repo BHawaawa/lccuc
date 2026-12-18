@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "cn.lccuc.mixin",
+  "refmap": "lccuc-refmap.json",
+  "compatibilityLevel": "JAVA_17",
+  "plugin": "cn.lccuc.mixin.CityModMixinPlugin",
+  "mixins": [
+    "BlockStateMixin",
+    "BlockPlacementMixin",
+    "BlockEntityTypeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

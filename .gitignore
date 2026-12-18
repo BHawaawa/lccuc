@@ -1,0 +1,18 @@
+.gradle/
+build/
+run/
+run-server/
+.idea/
+*.iml
+.vscode/
+.DS_Store
+node_modules/
+browser-service/.test-data/
+browser-service/.local/
+dispatch-web/data/
+
+# Local analysis and reference material
+cab-build.log
+tmp_*
+ymtr.zip
+ymtr-upstream/

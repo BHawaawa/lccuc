@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "package": "cn.lccuc.client.mixin",
+  "refmap": "client-lccuc-refmap.json",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "StudioCameraMixin",
+    "MinecraftClientMixin",
+    "ShuntScrollMixin",
+    "MtrDrivingGuiRendererMixin",
+    "MtrCouplerMixin",
+    "MtrBrushMixin",
+    "MtrModelTrainBaseMixin",
+    "YunbeiTimingScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
+
+

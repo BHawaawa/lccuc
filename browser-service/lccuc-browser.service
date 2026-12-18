@@ -1,0 +1,25 @@
+[Unit]
+Description=Lingchuang Craft shared Chromium browser
+After=network-online.target lccuc-pulse.service
+Requires=lccuc-pulse.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=lccuc
+Group=lccuc
+Environment=HOME=/var/lib/lccuc
+Environment=XDG_RUNTIME_DIR=/run/lccuc
+Environment=PULSE_SERVER=unix:/run/lccuc/pulse/native
+Environment=PLAYWRIGHT_BROWSERS_PATH=/var/lib/lccuc/browsers
+WorkingDirectory=/opt/lccuc-browser
+ExecStart=/usr/local/bin/node /opt/lccuc-browser/server.mjs --config /etc/lccuc-browser/config.json
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=45
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,268 @@
+plugins {
+    id 'fabric-loom' version '1.10.5'
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    mavenCentral()
+}
+
+loom {
+    splitEnvironmentSourceSets()
+
+    mods {
+        lccuc {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+dependencies {
+    if (findProperty("mtrJar")) {
+        modRuntimeOnly files(findProperty("mtrJar"))
+        modCompileOnly files(findProperty("mtrJar"))
+    } else {
+        compileOnly files('build/mtr-reference/verified.jar')
+    }
+    for (def property : ['cityModJar', 'architecturyJar']) {
+        if (findProperty(property)) modRuntimeOnly files(findProperty(property))
+    }
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+}
+
+// Build from a previously verified official Windows runtime, never from server profiles/config.
+def offlineSource = file(findProperty('offlineRuntimeDir') ?: 'build/local-browser-test/config/lccuc-browser')
+def offlineOutput = layout.buildDirectory.dir('generated/offline-browser')
+tasks.register('bundleOfflineBrowser', Zip) {
+    archiveFileName = 'windows-x64.zip'
+    destinationDirectory = offlineOutput
+    from(new File(offlineSource, 'runtime/node')) {
+        include 'node.exe', 'LICENSE', 'README.md'
+        into 'node'
+    }
+    from(new File(offlineSource, 'runtime/browsers')) {
+        exclude '.links/**', 'chromium_headless_shell-*/**'
+        into 'browsers'
+    }
+    from(new File(offlineSource, 'service/node_modules')) {
+        include 'playwright/**', 'playwright-core/**'
+        into 'service/node_modules'
+    }
+    from('browser-service') {
+        include 'server.mjs', 'local-video.mjs', 'media.mjs', 'policy.mjs', 'audio.mjs', 'bootstrap.mjs', 'audio-extension/**', 'package.json', 'package-lock.json'
+        into 'service'
+    }
+    doFirst {
+        for (def required : ['runtime/node/node.exe', 'runtime/node/LICENSE',
+                'runtime/browsers/chromium-1200/chrome-win64/chrome.exe',
+                'service/node_modules/playwright/package.json', 'service/node_modules/playwright-core/package.json']) {
+            if (!new File(offlineSource, required).isFile())
+                throw new GradleException('Missing offline runtime input: ' + required + '; set -PofflineRuntimeDir=<prepared-root>')
+        }
+        for (def name : ['playwright', 'playwright-core']) {
+            def installed = new groovy.json.JsonSlurper().parse(new File(offlineSource, "service/node_modules/${name}/package.json"))
+            if (installed.version != '1.57.0') throw new GradleException('Offline Playwright version mismatch')
+        }
+    }
+}
+tasks.register('bundleLinuxBrowserService', Zip) {
+    archiveFileName = 'linux-service.zip'
+    destinationDirectory = layout.buildDirectory.dir('generated/linux-browser-service')
+    from('browser-service') {
+        include '*.mjs', 'audio-extension/**', 'package.json', 'package-lock.json'
+        into 'service'
+    }
+    from('browser-service/node_modules') {
+        include 'playwright/**', 'playwright-core/**'
+        into 'service/node_modules'
+    }
+}
+
+tasks.register('hashOfflineBrowser') {
+    dependsOn tasks.named('bundleOfflineBrowser')
+    inputs.file tasks.named('bundleOfflineBrowser').flatMap { it.archiveFile }
+    outputs.file offlineOutput.map { it.file('windows-x64.zip.sha256') }
+    doLast {
+        def digest = java.security.MessageDigest.getInstance('SHA-256')
+        tasks.named('bundleOfflineBrowser').get().archiveFile.get().asFile.withInputStream { stream ->
+            byte[] buffer = new byte[65536]
+            int count
+            while ((count = stream.read(buffer)) != -1) digest.update(buffer, 0, count)
+        }
+        offlineOutput.get().file('windows-x64.zip.sha256').asFile.text = digest.digest().encodeHex().toString()
+    }
+}
+
+def dispatchNodeDir = layout.buildDirectory.dir('generated/dispatch-node')
+def dispatchNodeVersion = '24.24.0'
+def dispatchNodeArchive = "node-v${dispatchNodeVersion}-linux-x64.tar.xz"
+tasks.register('prepareDispatchLinuxNode') {
+    inputs.property 'nodeVersion', dispatchNodeVersion
+    outputs.dir dispatchNodeDir
+    doLast {
+        def directory = dispatchNodeDir.get().asFile
+        directory.mkdirs()
+        def archive = file("build/dispatch-node/${dispatchNodeArchive}")
+        if (!archive.isFile()) {
+            if (gradle.startParameter.offline) throw new GradleException("Prepare ${archive} before building offline")
+            archive.parentFile.mkdirs()
+            def connection = new URI("https://nodejs.org/dist/v${dispatchNodeVersion}/${dispatchNodeArchive}").toURL().openConnection()
+            connection.connectTimeout = 15000
+            connection.readTimeout = 30000
+            def temporary = new File(archive.parentFile, archive.name + '.part')
+            connection.inputStream.withCloseable { input -> temporary.withOutputStream { it << input } }
+            java.nio.file.Files.move(temporary.toPath(), archive.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        }
+        def digest = java.security.MessageDigest.getInstance('SHA-256')
+        archive.withInputStream { input ->
+            byte[] buffer = new byte[65536]
+            int count
+            while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count)
+        }
+        if (digest.digest().encodeHex().toString() != 'e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17') {
+            throw new GradleException("Invalid checksum for ${archive}")
+        }
+        def root = "node-v${dispatchNodeVersion}-linux-x64"
+        project.exec {
+            commandLine 'tar', '-xJf', archive.absolutePath, '-C', directory.absolutePath, '--strip-components=1', "${root}/bin/node", "${root}/LICENSE"
+        }
+    }
+}
+
+processResources {
+    dependsOn tasks.named('prepareDispatchLinuxNode')
+    if (!project.hasProperty('skipOfflineBrowserPackaging')) {
+        dependsOn tasks.named('hashOfflineBrowser')
+    }
+    from('dispatch-web') {
+        include 'server.mjs', 'public/**'
+        into 'lccuc-dispatch'
+    }
+    from(new File(offlineSource, 'runtime/node')) {
+        include 'node.exe', 'LICENSE'
+        into 'lccuc-dispatch/windows-x64'
+    }
+    from(dispatchNodeDir) {
+        include 'bin/node', 'LICENSE'
+        into 'lccuc-dispatch/linux-x64'
+    }
+    from('LICENSE', 'THIRD_PARTY_NOTICES.md')
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version
+    }
+    from('browser-service') {
+        include 'server.mjs', 'local-video.mjs', 'media.mjs', 'policy.mjs', 'audio.mjs', 'bootstrap.mjs', 'audio-extension/**', 'package.json', 'package-lock.json'
+        into 'lccuc-browser-service'
+    }
+    dependsOn tasks.named('bundleLinuxBrowserService')
+    from(tasks.named('bundleLinuxBrowserService')) { into 'lccuc-browser-service' }
+    if (!project.hasProperty('skipOfflineBrowserPackaging')) {
+        from(offlineOutput) { include 'windows-x64.zip', 'windows-x64.zip.sha256'; into 'lccuc-browser-service' }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
+    withSourcesJar()
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+        }
+    }
+}
+
+// Development uses named methods, so only the distributed jar exposes missing refmaps.
+// Both variants have the same mod ID. The lightweight copy verifies the same runtime hash.
+tasks.register('slimJar', Zip) {
+    archiveFileName = tasks.remapJar.archiveFileName
+    destinationDirectory = layout.buildDirectory.dir('libs/slim')
+    from({ zipTree(tasks.remapJar.archiveFile.get().asFile) }) {
+        exclude 'lccuc-browser-service/windows-x64.zip'
+    }
+}
+
+tasks.register('browserRuntimeZip', Copy) {
+    dependsOn tasks.named('hashOfflineBrowser')
+    from(offlineOutput) { include 'windows-x64.zip' }
+    into layout.buildDirectory.dir('distributions/browser-runtime')
+}
+
+// Export the real Loom client launch for two isolated GUI clients without holding Gradle open.
+tasks.register('writeMultiplayerLaunch') {
+    dependsOn tasks.named('classes'), tasks.named('clientClasses'), tasks.named('configureLaunch')
+    doLast {
+        def launch = tasks.named('runClient').get()
+        def output = layout.buildDirectory.file('two-client-test/launch.json').get().asFile
+        output.parentFile.mkdirs()
+        output.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([
+                java: launch.javaLauncher.get().executablePath.asFile.absolutePath,
+                jvmArgs: launch.jvmArgs, classpath: launch.classpath.asPath,
+                main: launch.mainClass.get(), args: launch.args]))
+    }
+}
+
+tasks.register('releaseZip', Zip) {
+    dependsOn tasks.remapJar
+    archiveFileName = "lccuc-${project.version}-distribution.zip"
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    from(tasks.remapJar) { into 'mods' }
+    from('.') { include 'LICENSE', 'README.md', 'CHANGELOG.md', 'MTR调度与网站使用教程.md', '本机内置浏览器说明.md', 'THIRD_PARTY_NOTICES.md', 'dispatch-web/README.md' }
+    from('browser-service') {
+        include '*.mjs', 'audio-extension/**', 'package.json', 'package-lock.json'
+        into 'browser-service'
+    }
+}
+
+// Opt-in tests use a separate test mod and never enter the distributed jar.
+if (project.hasProperty('gameTests')) {
+    sourceSets {
+        gametest {
+            compileClasspath = files(sourceSets.main.output.classesDirs, sourceSets.main.output.resourcesDir, sourceSets.main.compileClasspath)
+            runtimeClasspath = files(output, sourceSets.main.output.classesDirs, sourceSets.main.output.resourcesDir, sourceSets.main.runtimeClasspath)
+        }
+    }
+    loom {
+        mods {
+            lccuc_test { sourceSet sourceSets.gametest }
+        }
+        runs {
+            gameTest {
+                server()
+                name 'Lccuc Game Tests'
+                source sourceSets.gametest
+                runDir project.hasProperty('offlineBrowserTest') ? 'build/offline-browser-test' : project.hasProperty('localBrowserTest') ? 'build/local-browser-test' : 'build/gametest'
+                vmArg '-Dfabric-api.gametest'
+                vmArg "-Dlccuc.browser.disable=${!project.hasProperty('hkBrowserTest') && !project.hasProperty('localBrowserTest') && !project.hasProperty('offlineBrowserTest')}"
+                if (project.hasProperty('localBrowserTest') || project.hasProperty('offlineBrowserTest')) vmArg '-Dlccuc.test.localBrowser=true'
+                if (project.hasProperty('offlineBrowserTest')) vmArg '-Dlccuc.test.offlineBrowser=true'
+                if (project.hasProperty('hkBrowserTest')) vmArg '-Dlccuc.test.hk=true'
+                vmArg "-Dfabric-api.gametest.report-file=${project.layout.buildDirectory.file('gametest-results.xml').get().asFile}"
+            }
+        }
+    }
+    tasks.named('runGameTest') { dependsOn tasks.named('gametestClasses') }
+    tasks.named('compileGametestJava') { dependsOn tasks.named('processResources') }
+}
+
+
+
